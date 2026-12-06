@@ -172,6 +172,8 @@ def add_chart(slide, spec, alt="", prefix=""):
         va.format.line.fill.background()
         va.tick_labels.font.size = Pt(12)
         ch.category_axis.tick_labels.font.size = Pt(12)
+        from pptx.enum.chart import XL_TICK_LABEL_POSITION
+        ch.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.LOW  # 음수 막대와 라벨이 겹치지 않게 한다
         ch.category_axis.format.line.color.rgb = rgb("9CA3AF")
     cap = slide.shapes.add_textbox(Emu(X), Emu(TOP + 3450000), Emu(W), Emu(280000))
     cap.name = f"{prefix}chart-basis"

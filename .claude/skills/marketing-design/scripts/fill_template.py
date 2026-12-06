@@ -65,6 +65,8 @@ def _fill_list(slide, anchor, items):
         proto = match[0]._p
         parent = proto.getparent()
         anchor_pos = list(parent).index(proto)
+        if len(items) > 12:  # 출처가 많으면 한 줄에 둘씩 묶는다
+            items = ["  ·  ".join(items[i:i + 2]) for i in range(0, len(items), 2)]
         clones = []
         for text in items:
             c = copy.deepcopy(proto)
@@ -76,6 +78,13 @@ def _fill_list(slide, anchor, items):
         for c, text in zip(clones, items):
             from pptx.text.text import _Paragraph
             _set_para_text(_Paragraph(c, sh.text_frame), text)
+        if len(items) > 9:  # 항목이 많으면 글자와 간격을 줄여 상자 안에 넣는다
+            sz = "1000" if len(items) <= 14 else "900"
+            for c in clones:
+                for e in c.iter(qn("a:rPr"), qn("a:endParaRPr")):
+                    e.set("sz", sz)
+                for e in c.iter(qn("a:spcPts")):
+                    e.set("val", "300")
         return
     raise SystemExit(f"lists.anchor를 찾지 못했다: {anchor!r}")
 

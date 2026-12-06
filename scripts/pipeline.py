@@ -460,8 +460,8 @@ def check_chart(s, rep):
             rep.err("C8", f"S{n}: 계열 '{sr['name']}'에 숫자가 아닌 값이 있다")
         elif len(sr["values"]) != len(c["categories"]):
             rep.err("C8", f"S{n}: 계열 '{sr['name']}'의 값 {len(sr['values'])}개와 범주 {len(c['categories'])}개가 다르다")
-        elif c["type"] in ("column", "bar", "stacked", "pie") and min(sr["values"]) < 0:
-            rep.warn("C8", f"S{n}: 음수가 있는 막대·원 차트는 읽기 어렵다. line을 고려한다")
+        elif c["type"] in ("stacked", "pie") and min(sr["values"]) < 0:
+            rep.warn("C8", f"S{n}: 음수가 있는 누적·원 차트는 읽기 어렵다. column/bar/line을 고려한다")
     if c["type"] == "pie" and len(c["series"]) == 1 and None not in c["series"][0]["values"] and "%" in c["unit"]:
         tot = sum(c["series"][0]["values"])
         if not 99 <= tot <= 101:
@@ -601,7 +601,7 @@ def check_content(slug):
         if t == "chart" and not derived_slide:
             for sr in chart_of(s)["series"]:
                 for v in sr["values"]:
-                    if v is not None and num_norm(f"{v:g}") not in nums_ok and f"{v:g}" not in nums_ok:
+                    if v is not None and num_norm(f"{abs(v):g}") not in nums_ok:
                         rep.err("C4", f"S{n}: 차트 값 {v:g}이 research에 없다. basis에 '자체 계산'/'추정'을 쓰거나 근거를 추가한다")
                         break
         if t == "kpi":
@@ -646,12 +646,14 @@ def check_content(slug):
     # 약어 첫 사용 정의
     seen = set()
     prose = re.sub(r"^## S\d+ \|.*$|^[a-z_]+:\s*(?:column|bar|stacked|line|pie)$", "", all_text.split("---", 2)[-1], flags=re.M)
-    for m in re.finditer(r"\b([A-Z][A-Z0-9]{1,5})\b", re.sub(r"https?://\S+", "", prose)):
+    prose = re.sub(r"https?://\S+", "", prose)
+    org_acr = {a for o in orgs_res for a in re.findall(r"[A-Z][A-Z0-9]{1,5}", o)}   # 기관 고유 이름은 풀이 대상이 아니다
+    for m in re.finditer(r"\b([A-Z][A-Z0-9]{1,5})\b", prose):
         a = m.group(1)
-        if a in seen or a in ("PDF", "PPT", "KPI", "SNS", "AI"):
+        if a in seen or a in ("PDF", "PPT", "KPI", "SNS", "AI") or a in org_acr or re.fullmatch(r"[IVX]+", a):
             continue
         seen.add(a)
-        pre = all_text[max(0, m.start() - 40):m.end() + 1]
+        pre = prose[max(0, m.start() - 40):m.end() + 1]
         if f"({a})" not in pre and f"({a}" not in pre:
             rep.warn("C13", f"약어 '{a}'를 처음 쓸 때 '한글 이름(약어)'로 풀어 쓴다")
     # 번호 매김
