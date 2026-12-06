@@ -19,13 +19,14 @@ argument-hint: <주제>
 - `researcher`: `slug`, `topic`, `audience`, `purpose`, `base_date`, `brand`를 프롬프트에 모두 적는다.
 - `organizer`: `slug`만 전달.
 - `writer`: `slug`만 전달.
+검사 출력의 `FAIL`은 오류, `~ 경고`는 품질 경고다. 경고는 에이전트가 해소하거나 최종 응답에 이유를 적게 하고, 메인 세션은 남은 경고를 모아 두었다가 마지막에 보고한다.
 `FAIL`이면 같은 에이전트를 다시 호출하되 프롬프트에 FAIL 출력 전체를 붙인다. 같은 단계에서 두 번 실패하면 멈추고 사용자에게 상황을 알린다.
 
 ## 4. Designer
 `marketing-design` 스킬을 따른다. 빌드 오류는 content 문제이므로 writer를 FAIL 출력과 함께 다시 호출한다.
 
 ## 5. Publisher
-`marketing-publish` 스킬을 따른다.
+`marketing-publish` 스킬을 따른다. 시작할 때 `python3 scripts/pipeline.py quality <slug>`로 전 단계를 한 번 더 검사하고, 출력된 스토리라인과 근거 추적 통계를 읽는다.
 
 ## 끝
 `output/<slug>.pdf`(최종), `output/<slug>.pptx`를 알리고, 사용자가 말하지 않아 내가 정한 값(대상 독자, 기준 시점, 브랜드 등)과 research의 `확인 한계` 핵심을 함께 보고한다.

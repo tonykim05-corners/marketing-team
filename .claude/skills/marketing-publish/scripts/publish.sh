@@ -18,6 +18,9 @@ echo "$fonts"
 echo "$fonts" | grep -qi pretendard || { echo "FAIL: Pretendard 미임베드. ~/.fonts 설치와 fc-cache -f 확인"; exit 1; }
 echo "$fonts" | grep -i pretendard | grep -qv ' yes ' && { echo "FAIL: Pretendard 임베드 안 됨"; exit 1; } || true
 
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+if [ -f "$ROOT/content/$base.md" ]; then python3 "$ROOT/scripts/pipeline.py" pdf-meta "$base" || { echo "FAIL: PDF 메타데이터 기록 실패"; exit 1; }; fi
+
 rm -rf "$prev"; mkdir -p "$prev"
 pdftoppm -jpeg -r 100 "$pdf" "$prev/slide"
 echo "OK: $pdf ($pages쪽), 미리보기: $prev"

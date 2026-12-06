@@ -13,12 +13,17 @@ spec.json:
               "items": ["A", "B", "C"]}],
    "table": [["헤더1", "헤더2", "헤더3"], ["a", "b", "c"]]}   # 위치로 채움. 쓰지 않은 아래 행은 삭제
 ]}
-src: 1 표지, 2 섹션, 3 본문(표형), 4 참고자료, 5 마무리.
+src: 1 표지, 2 섹션, 3 본문(표형), 4 참고자료, 5 마무리, 6 본문(차트), 7 본문(카드), 8 본문(KPI).
+추가 키: "cards": [{"title","body"}], "kpis": [{"value","label","basis"}],
+        "chart": {"type": column|bar|stacked|line|pie, "unit", "basis", "categories": [], "series": [{"name","values":[]}]}, "alt": "차트 설명"
 """
 import copy, json, sys
 from pathlib import Path
 from pptx import Presentation
 from pptx.oxml.ns import qn
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import layouts
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "marketing-template.pptx"
 
@@ -107,25 +112,19 @@ def build(spec, out_path):
     src_slides = list(prs.slides)
     ids = prs.slides._sldIdLst
     for item in spec["slides"]:
-        src = src_slides[item["src"] - 1]
-        new = prs.slides.add_slide(src.slide_layout)
-        for sh in list(new.shapes):
-            sh._element.getparent().remove(sh._element)
-        for sh in src.shapes:
-            new.shapes._spTree.append(copy.deepcopy(sh._element))
-        for rel in src.part.rels.values():
-            if "notesSlide" in rel.reltype:
-                continue
-            if rel.is_external:
-                new.part.rels.get_or_add_ext_rel(rel.reltype, rel._target)
-            else:
-                new.part.rels.get_or_add(rel.reltype, rel._target)
+        new = layouts.clone_slide(prs, src_slides[item["src"] - 1])
         for sh in new.shapes:
             _replace_text(sh, item.get("texts", {}))
             if "table" in item and getattr(sh, "has_table", False) and sh.has_table:
                 _fill_table(sh, item["table"])
         for lst in item.get("lists", []):
             _fill_list(new, lst["anchor"], lst["items"])
+        if "cards" in item:
+            layouts.add_cards(new, item["cards"])
+        if "kpis" in item:
+            layouts.add_kpis(new, item["kpis"])
+        if "chart" in item:
+            layouts.add_chart(new, item["chart"], alt=item.get("alt", ""))
     for sld in list(ids)[:len(src_slides)]:
         prs.part.drop_rel(sld.rId)
         ids.remove(sld)
