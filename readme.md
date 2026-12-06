@@ -16,7 +16,8 @@ Researcher → Organizer → Writer → Designer → Publisher
 ## 폴더 구조
 ```
 .claude/agents/     researcher, organizer, writer
-.claude/skills/     marketing-design (템플릿·스크립트 포함), marketing-publish
+.claude/skills/     marketing-pipeline (전체 실행), marketing-design (템플릿 포함), marketing-publish
+scripts/pipeline.py 단계 사이 인계 검사, PPTX 빌드
 assets/fonts/       Pretendard Light, Bold, Black
 research/           1단계 산출물
 outline/            2단계 산출물
@@ -25,7 +26,7 @@ output/             PPTX, PDF 최종 산출물
 ```
 
 ## 사용법
-Claude Code에서 이 폴더를 열고 주제를 알려 주면 위 순서대로 진행합니다. 예: "2027년 상반기 SNS 마케팅 트렌드 발표 자료를 만들어줘".
+Claude Code에서 이 폴더를 열고 `/marketing-pipeline <주제>`를 실행하거나 "2027년 상반기 SNS 마케팅 트렌드 발표 자료를 만들어줘"처럼 요청하면 위 순서대로 진행합니다. 각 단계는 파일로 인계되고, 형식 검사를 통과해야 다음 단계로 넘어갑니다.
 상세 규칙은 `CLAUDE.md`를 참고하세요.
 
 ## 담당자

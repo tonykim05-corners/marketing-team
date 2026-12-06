@@ -5,7 +5,7 @@ description: 마케팅 콘텐츠(content/*.md)를 marketing-template.pptx 템플
 
 # 마케팅 PPTX 디자인 (Designer)
 
-`content/<주제>.md`를 `output/<주제>.pptx`로 만든다. 새 덱을 처음부터 그리지 않고 템플릿 슬라이드를 복제해 채운다. 공식 `pptx` 스킬의 원칙(구조 작업 후 내용 편집, 검증, 시각 QA)과 `frontend-design` 스킬의 원칙(내용에 맞춘 선택, 기본값 회피)을 따른다.
+`content/<slug>.md`를 `output/<slug>.pptx`로 만든다. 새 덱을 처음부터 그리지 않고 템플릿 슬라이드를 복제해 채운다. 공식 `pptx` 스킬의 원칙(구조 작업 후 내용 편집, 검증, 시각 QA)과 `frontend-design` 스킬의 원칙(내용에 맞춘 선택, 기본값 회피)을 따른다.
 
 ## 템플릿 칸
 템플릿: `${CLAUDE_SKILL_DIR}/assets/marketing-template.pptx` (16:9, 슬라이드 5장)
@@ -21,23 +21,29 @@ description: 마케팅 콘텐츠(content/*.md)를 marketing-template.pptx 템플
 정확한 문구와 표 크기는 `python3 ${CLAUDE_SKILL_DIR}/scripts/fill_template.py --list`로 확인한다.
 
 ## 작업 순서
-1. `content/<주제>.md`를 읽고 슬라이드마다 src 번호를 정한다. 본문(src 3)을 반복 사용하고, 섹션이 바뀔 때 src 2를 넣는다. 구성은 표지 → (섹션 → 본문…) → 참고자료 → 마무리.
-2. `spec.json`을 쓴다. 형식은 `fill_template.py`의 docstring을 따른다. `texts`는 문구 교체, `table`은 표 셀을 위치로 채운다.
-3. 실행: `python3 ${CLAUDE_SKILL_DIR}/scripts/fill_template.py spec.json output/<주제>.pptx`
-4. 시각 검수: `bash ${CLAUDE_SKILL_DIR}/scripts/render.sh output/<주제>.pptx /tmp/<주제>-qa` 후 슬라이드 이미지를 모두 열어 본다.
-5. 문제를 고치고 3~4를 반복한다. 끝나면 `marketing-publish` 스킬로 넘긴다.
+입력은 `content/<slug>.md` 하나다. 이 파일은 writer가 정해진 형식으로 썼으므로 spec을 손으로 쓰지 않는다.
+
+1. 빌드: `python3 scripts/pipeline.py build <slug>`
+   - content 검사를 먼저 하고, 실패하면 오류 목록만 출력한다. 오류는 content를 고쳐야 한다(writer에게 돌려보낸다). 디자이너가 내용을 고치지 않는다.
+   - 통과하면 `output/<slug>.spec.json`과 `output/<slug>.pptx`를 만든다.
+2. 잔존 문구 검사: `python3 scripts/pipeline.py check-deck <slug>` (`OK`여야 한다)
+3. 시각 검수: `bash ${CLAUDE_SKILL_DIR}/scripts/render.sh output/<slug>.pptx /tmp/<slug>-qa` 후 슬라이드 이미지를 모두 열어 본다.
+4. 글자 넘침이나 잘림이 있으면 content의 문장을 줄여야 한다. 문장 수정은 writer 몫이므로 `content/<slug>.md`와 문제 슬라이드 번호를 알리고 돌려보낸다. 1~3을 다시 한다.
+5. 통과하면 `marketing-publish`로 넘긴다.
+
+템플릿에 없는 레이아웃(차트, 카드 등)이 필요하면 `fill_template.py`의 spec 형식(`texts`, `lists`, `table`)을 직접 써서 확장한다. 그 경우 `.claude/skills/marketing-design/assets/`의 템플릿에 슬라이드를 추가하고 이 문서의 표를 갱신한다.
 
 ## 디자인 규칙
 - 색과 서체는 템플릿 테마를 쓴다. 주 색 `007FF4`, 보조 `1EB2B2`, 강조 `FA683C`, 본문 `131517`, 연한 배경 `F5F9FD`. 새 색을 추가하지 않는다.
-- 폰트는 Pretendard만 쓴다. 첨부는 Light, Bold, Black 세 가지다. 제목 Bold, 본문 Light, 표지 강조 Black. 다른 굵기를 지정하지 않는다.
+- 폰트는 Pretendard만 쓴다. 첨부는 Light, Bold, Black 세 가지뿐이므로 다른 굵기를 지정하지 않는다. 템플릿이 정한 굵기를 그대로 둔다.
 - 슬라이드 한 장에 메시지 하나. 제목 끝에 마침표를 쓰지 않는다.
-- 표의 빈 칸이나 남는 행은 지운다. 값이 없는 칸에 "내용"을 남기지 않는다.
+- 표는 쓰지 않은 아래 행을 자동으로 지운다. "내용" 같은 자리표시 문구를 남기지 않는다.
 - 번호 표기(01, 02)는 실제 순서가 있는 내용에만 쓴다.
 - 칸을 늘리거나 글자 크기를 줄여 억지로 맞추지 말고, 문장을 줄이거나 슬라이드를 나눈다.
 
 ## 검수 기준
 - 글자가 상자 밖으로 넘치거나 잘리지 않는다.
-- 템플릿 문구(`내용`, `기관명`, `SUBTITLE`, `BRAND`, `CATEGORY` 등)가 남아 있지 않다.
-  확인: `python3 -c "from pptx import Presentation;import sys;[print(i,t) for i,s in enumerate(Presentation(sys.argv[1]).slides,1) for sh in s.shapes if sh.has_text_frame for t in [sh.text_frame.text] if any(k in t for k in ('내용','기관명','SUBTITLE','BRAND','CATEGORY','소주제','섹션 제목'))]" output/<주제>.pptx`
+- 템플릿 문구(`기관명`, `SUBTITLE`, `BRAND`, `CATEGORY`, `소주제` 등)가 남아 있지 않다. `check-deck`이 검사한다.
 - 같은 유형 슬라이드에서 제목 위치가 같다.
-- 슬라이드 번호 칸이 실제 순서와 맞다(템플릿에는 5, 20처럼 고정 숫자가 있다. 순서와 다르면 고친다).
+- 슬라이드 번호는 자동 필드라 순서대로 표시된다(검수 이미지에서 확인).
+- 본문 슬라이드 아래쪽이 크게 비지 않는다(표 데이터 3~5행).
